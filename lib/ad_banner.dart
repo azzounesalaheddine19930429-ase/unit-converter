@@ -3,6 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+Future<void> initAds() async {
+  try {
+    await MobileAds.instance.initialize();
+  } catch (e) {
+    debugPrint('Ads init failed: $e');
+  }
+}
+
 class AdBanner extends StatefulWidget {
   const AdBanner({super.key});
 

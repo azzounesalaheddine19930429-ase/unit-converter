@@ -1,21 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_banner.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const App());
-  _initAds();
-}
-
-Future<void> _initAds() async {
-  try {
-    await MobileAds.instance.initialize();
-  } catch (e) {
-    debugPrint('Ads init failed: $e');
-  }
+  initAds();
 }
 
 // ───────────── الألوان ─────────────
