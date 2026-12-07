@@ -1,5 +1,8 @@
 name: Build APK
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -26,7 +29,7 @@ jobs:
       - name: Patch Android (AdMob id, internet, minSdk, lint)
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' $M
+          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9688858330659303~2338009715"/></application>#' $M
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' $M
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle || true
@@ -40,3 +43,10 @@ jobs:
         with:
           name: unit-converter-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Unit Converter v1.0.${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
