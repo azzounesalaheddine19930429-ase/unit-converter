@@ -26,27 +26,63 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --project-name unit_converter .
 
-      - name: Patch Android (AdMob id, internet, minSdk, lint)
+      - name: Patch Android manifest and gradle
         run: |
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9688858330659303~2338009715"/></application>#' $M
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' $M
+          python3 - <<'EOF'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          meta = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9688858330659303~2338009715"/>'
+          perm = '<uses-permission android:name="android.permission.INTERNET"/>'
+          if 'ads.APPLICATION_ID' not in s:
+              s = s.replace('</application>', meta + '</application>')
+          if 'permission.INTERNET' not in s:
+              s = s.replace('<application', perm + '<application', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          EOF
+          grep -q 'ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          cat android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle || true
           sed -i '/^android {/a\    lint { checkReleaseBuilds = false; abortOnError = false }' android/app/build.gradle.kts || true
           sed -i '/^android {/a\    lint { checkReleaseBuilds false; abortOnError false }' android/app/build.gradle || true
 
       - run: flutter pub get
-      - run: flutter build apk --release
+
+      - name: Build APK with ads
+        run: |
+          flutter build apk --release --no-shrink
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
+
+      - name: Build APK without ads
+        run: |
+          cat > lib/ad_banner.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          Future<void> initAds() async {}
+
+          class AdBanner extends StatelessWidget {
+            const AdBanner({super.key});
+
+            @override
+            Widget build(BuildContext context) => const SizedBox.shrink();
+          }
+          EOF
+          sed -i '/google_mobile_ads/d' pubspec.yaml
+          flutter pub get
+          flutter build apk --release --no-shrink
+          cp build/app/outputs/flutter-apk/app-release.apk out/app-noads.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: unit-converter-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: out/*.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Unit Converter v1.0.${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            out/app-release.apk
+            out/app-noads.apk
