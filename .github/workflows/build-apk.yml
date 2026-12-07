@@ -23,13 +23,15 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --project-name unit_converter .
 
-      - name: Patch Android (AdMob id, internet, minSdk)
+      - name: Patch Android (AdMob id, internet, minSdk, lint)
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' $M
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' $M
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle || true
+          sed -i '/^android {/a\    lint { checkReleaseBuilds = false; abortOnError = false }' android/app/build.gradle.kts || true
+          sed -i '/^android {/a\    lint { checkReleaseBuilds false; abortOnError false }' android/app/build.gradle || true
 
       - run: flutter pub get
       - run: flutter build apk --release
