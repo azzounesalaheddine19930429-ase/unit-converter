@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 
 import 'ad_banner.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initAds();
   runApp(const App());
-  initAds();
 }
 
 // ───────────── الألوان ─────────────
