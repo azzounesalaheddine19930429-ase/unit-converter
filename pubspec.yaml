@@ -1,5 +1,5 @@
 name: unit_converter
-description: محوّل الوحدات
+description: Unit converter
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  google_mobile_ads: ^6.0.0
+  google_mobile_ads: any
 
 flutter:
   uses-material-design: true
