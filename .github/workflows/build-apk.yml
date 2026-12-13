@@ -46,6 +46,22 @@ jobs:
           sed -i '/^android {/a\    lint { checkReleaseBuilds = false; abortOnError = false }' android/app/build.gradle.kts || true
           sed -i '/^android {/a\    lint { checkReleaseBuilds false; abortOnError false }' android/app/build.gradle || true
 
+      - name: Disable minify
+        run: |
+          python3 - <<'EOF'
+          import os
+          for p, a, b in [
+              ('android/app/build.gradle.kts', 'isMinifyEnabled = false', 'isShrinkResources = false'),
+              ('android/app/build.gradle', 'minifyEnabled false', 'shrinkResources false'),
+          ]:
+              if os.path.exists(p):
+                  s = open(p, encoding='utf-8').read()
+                  if 'release {' in s and a not in s:
+                      s = s.replace('release {', 'release {\n            ' + a + '\n            ' + b, 1)
+                      open(p, 'w', encoding='utf-8').write(s)
+                  print(open(p, encoding='utf-8').read())
+          EOF
+
       - run: flutter pub get
 
       - name: Build APK with ads
