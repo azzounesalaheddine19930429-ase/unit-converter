@@ -1,13 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initAds();
-  runApp(const App());
+  String? lang;
+  try {
+    final sp = await SharedPreferences.getInstance();
+    lang = sp.getString('lang');
+  } catch (_) {}
+  runApp(App(initialLang: lang));
 }
+
+// ───────────── النصوص ─────────────
+const _tr = <String, List<String>>{
+  'title': ['محوّل الوحدات', 'Unit Converter'],
+  'from': ['من', 'From'],
+  'to': ['إلى', 'To'],
+  'all': ['كل التحويلات', 'All conversions'],
+  'lang': ['اللغة', 'Language'],
+  'system': ['لغة الهاتف', 'Phone language'],
+};
+
+bool isAr(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
+String tr(BuildContext c, String k) => _tr[k]![isAr(c) ? 0 : 1];
 
 // ───────────── الألوان ─────────────
 class P {
@@ -48,75 +68,77 @@ class P {
 
 // ───────────── البيانات ─────────────
 class Unit {
-  final String sym, name;
+  final String sym, ar, en;
   final double f; // المعامل نحو الوحدة الأساسية
-  const Unit(this.sym, this.name, this.f);
+  const Unit(this.sym, this.ar, this.en, this.f);
+  String name(bool arabic) => arabic ? ar : en;
 }
 
 class Cat {
-  final String name;
+  final String ar, en;
   final List<Unit> units;
   final bool temp;
-  const Cat(this.name, this.units, {this.temp = false});
+  const Cat(this.ar, this.en, this.units, {this.temp = false});
+  String name(bool arabic) => arabic ? ar : en;
 }
 
 const cats = <Cat>[
-  Cat('الطول', [
-    Unit('m', 'متر', 1),
-    Unit('km', 'كيلومتر', 1000),
-    Unit('cm', 'سنتيمتر', 0.01),
-    Unit('mm', 'مليمتر', 0.001),
-    Unit('mi', 'ميل', 1609.344),
-    Unit('yd', 'ياردة', 0.9144),
-    Unit('ft', 'قدم', 0.3048),
-    Unit('in', 'بوصة', 0.0254),
+  Cat('الطول', 'Length', [
+    Unit('m', 'متر', 'Meter', 1),
+    Unit('km', 'كيلومتر', 'Kilometer', 1000),
+    Unit('cm', 'سنتيمتر', 'Centimeter', 0.01),
+    Unit('mm', 'مليمتر', 'Millimeter', 0.001),
+    Unit('mi', 'ميل', 'Mile', 1609.344),
+    Unit('yd', 'ياردة', 'Yard', 0.9144),
+    Unit('ft', 'قدم', 'Foot', 0.3048),
+    Unit('in', 'بوصة', 'Inch', 0.0254),
   ]),
-  Cat('الوزن', [
-    Unit('kg', 'كيلوغرام', 1),
-    Unit('g', 'غرام', 0.001),
-    Unit('mg', 'مليغرام', 0.000001),
-    Unit('t', 'طن', 1000),
-    Unit('lb', 'رطل', 0.45359237),
-    Unit('oz', 'أونصة', 0.028349523),
+  Cat('الوزن', 'Weight', [
+    Unit('kg', 'كيلوغرام', 'Kilogram', 1),
+    Unit('g', 'غرام', 'Gram', 0.001),
+    Unit('mg', 'مليغرام', 'Milligram', 0.000001),
+    Unit('t', 'طن', 'Tonne', 1000),
+    Unit('lb', 'رطل', 'Pound', 0.45359237),
+    Unit('oz', 'أونصة', 'Ounce', 0.028349523),
   ]),
-  Cat('الحرارة', [
-    Unit('°C', 'مئوية', 1),
-    Unit('°F', 'فهرنهايت', 1),
-    Unit('K', 'كلفن', 1),
+  Cat('الحرارة', 'Temperature', [
+    Unit('°C', 'مئوية', 'Celsius', 1),
+    Unit('°F', 'فهرنهايت', 'Fahrenheit', 1),
+    Unit('K', 'كلفن', 'Kelvin', 1),
   ], temp: true),
-  Cat('المساحة', [
-    Unit('m²', 'متر مربع', 1),
-    Unit('km²', 'كيلومتر مربع', 1000000),
-    Unit('ha', 'هكتار', 10000),
-    Unit('ft²', 'قدم مربع', 0.09290304),
-    Unit('ac', 'فدان', 4046.8564),
+  Cat('المساحة', 'Area', [
+    Unit('m²', 'متر مربع', 'Square meter', 1),
+    Unit('km²', 'كيلومتر مربع', 'Square kilometer', 1000000),
+    Unit('ha', 'هكتار', 'Hectare', 10000),
+    Unit('ft²', 'قدم مربع', 'Square foot', 0.09290304),
+    Unit('ac', 'فدان', 'Acre', 4046.8564),
   ]),
-  Cat('الحجم', [
-    Unit('L', 'لتر', 1),
-    Unit('mL', 'مليلتر', 0.001),
-    Unit('m³', 'متر مكعب', 1000),
-    Unit('gal', 'غالون', 3.785411784),
-    Unit('cup', 'كوب', 0.2365882),
+  Cat('الحجم', 'Volume', [
+    Unit('L', 'لتر', 'Liter', 1),
+    Unit('mL', 'مليلتر', 'Milliliter', 0.001),
+    Unit('m³', 'متر مكعب', 'Cubic meter', 1000),
+    Unit('gal', 'غالون', 'Gallon', 3.785411784),
+    Unit('cup', 'كوب', 'Cup', 0.2365882),
   ]),
-  Cat('السرعة', [
-    Unit('km/h', 'كم/ساعة', 1 / 3.6),
-    Unit('m/s', 'متر/ثانية', 1),
-    Unit('mph', 'ميل/ساعة', 0.44704),
-    Unit('kn', 'عقدة', 0.514444),
+  Cat('السرعة', 'Speed', [
+    Unit('km/h', 'كم/ساعة', 'Kilometer/hour', 1 / 3.6),
+    Unit('m/s', 'متر/ثانية', 'Meter/second', 1),
+    Unit('mph', 'ميل/ساعة', 'Mile/hour', 0.44704),
+    Unit('kn', 'عقدة', 'Knot', 0.514444),
   ]),
-  Cat('الوقت', [
-    Unit('s', 'ثانية', 1),
-    Unit('min', 'دقيقة', 60),
-    Unit('h', 'ساعة', 3600),
-    Unit('d', 'يوم', 86400),
-    Unit('w', 'أسبوع', 604800),
+  Cat('الوقت', 'Time', [
+    Unit('s', 'ثانية', 'Second', 1),
+    Unit('min', 'دقيقة', 'Minute', 60),
+    Unit('h', 'ساعة', 'Hour', 3600),
+    Unit('d', 'يوم', 'Day', 86400),
+    Unit('w', 'أسبوع', 'Week', 604800),
   ]),
-  Cat('البيانات', [
-    Unit('B', 'بايت', 1),
-    Unit('KB', 'كيلوبايت', 1024),
-    Unit('MB', 'ميغابايت', 1048576),
-    Unit('GB', 'غيغابايت', 1073741824),
-    Unit('TB', 'تيرابايت', 1099511627776),
+  Cat('البيانات', 'Data', [
+    Unit('B', 'بايت', 'Byte', 1),
+    Unit('KB', 'كيلوبايت', 'Kilobyte', 1024),
+    Unit('MB', 'ميغابايت', 'Megabyte', 1048576),
+    Unit('GB', 'غيغابايت', 'Gigabyte', 1073741824),
+    Unit('TB', 'تيرابايت', 'Terabyte', 1099511627776),
   ]),
 ];
 
@@ -172,13 +194,33 @@ double parseInput(String t) {
 
 // ───────────── التطبيق ─────────────
 class App extends StatefulWidget {
-  const App({super.key});
+  final String? initialLang;
+  const App({super.key, this.initialLang});
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> {
   ThemeMode mode = ThemeMode.system;
+  String? lang; // null = لغة الهاتف
+
+  @override
+  void initState() {
+    super.initState();
+    lang = widget.initialLang;
+  }
+
+  Future<void> _setLang(String? l) async {
+    setState(() => lang = l);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      if (l == null) {
+        await sp.remove('lang');
+      } else {
+        await sp.setString('lang', l);
+      }
+    } catch (_) {}
+  }
 
   ThemeData _theme(P p, Brightness b) => ThemeData(
         useMaterial3: true,
@@ -191,13 +233,26 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'محوّل الوحدات',
+      onGenerateTitle: (c) => tr(c, 'title'),
       themeMode: mode,
       theme: _theme(P.light, Brightness.light),
       darkTheme: _theme(P.dark, Brightness.dark),
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
+      locale: lang == null ? null : Locale(lang!),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      localeResolutionCallback: (device, supported) {
+        if (device != null && device.languageCode == 'ar') {
+          return const Locale('ar');
+        }
+        return const Locale('en');
+      },
       home: Home(
+        lang: lang,
+        onLang: _setLang,
         onToggleTheme: (isDark) => setState(
             () => mode = isDark ? ThemeMode.light : ThemeMode.dark),
       ),
@@ -207,7 +262,14 @@ class _AppState extends State<App> {
 
 class Home extends StatefulWidget {
   final void Function(bool isDark) onToggleTheme;
-  const Home({super.key, required this.onToggleTheme});
+  final String? lang;
+  final void Function(String? lang) onLang;
+  const Home({
+    super.key,
+    required this.onToggleTheme,
+    required this.lang,
+    required this.onLang,
+  });
   @override
   State<Home> createState() => _HomeState();
 }
@@ -246,6 +308,7 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final arabic = isAr(context);
     final p = dark ? P.dark : P.light;
     final v = parseInput(ctl.text);
     final a = cat.units[fi], b = cat.units[ti];
@@ -273,14 +336,14 @@ class _HomeState extends State<Home> {
                       fg: p.ink,
                       pill: p.soft,
                       pillFg: p.accent,
-                      label: 'من',
+                      label: tr(context, 'from'),
                       selected: fi,
                       onPick: pickFrom,
                       child: TextField(
                         controller: ctl,
                         onChanged: (_) => setState(() {}),
                         textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.right,
+                        textAlign: arabic ? TextAlign.right : TextAlign.left,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true, signed: true),
                         inputFormatters: [
@@ -306,7 +369,7 @@ class _HomeState extends State<Home> {
                       fg: p.onAccent,
                       pill: p.onAccent.withOpacity(0.18),
                       pillFg: p.onAccent,
-                      label: 'إلى',
+                      label: tr(context, 'to'),
                       selected: ti,
                       onPick: pickTo,
                       child: SizedBox(
@@ -314,7 +377,9 @@ class _HomeState extends State<Home> {
                         height: 56,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
+                          alignment: arabic
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
                           child: Text(
                             fmt(out),
                             textDirection: TextDirection.ltr,
@@ -358,7 +423,7 @@ class _HomeState extends State<Home> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
-              child: Text('كل التحويلات',
+              child: Text(tr(context, 'all'),
                   style: TextStyle(
                       color: p.ink, fontSize: 16, fontWeight: FontWeight.w700)),
             ),
@@ -369,31 +434,76 @@ class _HomeState extends State<Home> {
     );
   }
 
+  Widget _langButton(P p) {
+    return PopupMenuButton<String>(
+      tooltip: tr(context, 'lang'),
+      onSelected: (v) => widget.onLang(v == 'system' ? null : v),
+      itemBuilder: (_) => [
+        CheckedPopupMenuItem<String>(
+          value: 'system',
+          checked: widget.lang == null,
+          child: Text(tr(context, 'system')),
+        ),
+        CheckedPopupMenuItem<String>(
+          value: 'ar',
+          checked: widget.lang == 'ar',
+          child: const Text('العربية'),
+        ),
+        CheckedPopupMenuItem<String>(
+          value: 'en',
+          checked: widget.lang == 'en',
+          child: const Text('English'),
+        ),
+      ],
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(Icons.language_rounded, color: p.ink, size: 20),
+      ),
+    );
+  }
+
   Widget _header(P p, bool dark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('محوّل الوحدات',
-            style: TextStyle(
-                fontSize: 26, fontWeight: FontWeight.w800, color: p.ink)),
-        Material(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => widget.onToggleTheme(dark),
-            child: SizedBox(
-              width: 42,
-              height: 42,
-              child: Icon(Icons.brightness_6_rounded, color: p.ink, size: 20),
+        Flexible(
+          child: Text(tr(context, 'title'),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 26, fontWeight: FontWeight.w800, color: p.ink)),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _langButton(p),
+            const SizedBox(width: 8),
+            Material(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => widget.onToggleTheme(dark),
+                child: SizedBox(
+                  width: 42,
+                  height: 42,
+                  child:
+                      Icon(Icons.brightness_6_rounded, color: p.ink, size: 20),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
   }
 
   Widget _chips(P p) {
+    final arabic = isAr(context);
     return SizedBox(
       height: 42,
       child: ListView.separated(
@@ -412,7 +522,7 @@ class _HomeState extends State<Home> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Center(
                   child: Text(
-                    cats[i].name,
+                    cats[i].name(arabic),
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
@@ -439,6 +549,7 @@ class _HomeState extends State<Home> {
     required ValueChanged<int> onPick,
     required Widget child,
   }) {
+    final arabic = isAr(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
@@ -460,7 +571,8 @@ class _HomeState extends State<Home> {
                   for (var i = 0; i < cat.units.length; i++)
                     PopupMenuItem(
                       value: i,
-                      child: Text('${cat.units[i].name}  (${cat.units[i].sym})'),
+                      child: Text(
+                          '${cat.units[i].name(arabic)}  (${cat.units[i].sym})'),
                     ),
                 ],
                 child: Container(
@@ -473,7 +585,7 @@ class _HomeState extends State<Home> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(cat.units[selected].name,
+                      Text(cat.units[selected].name(arabic),
                           style: TextStyle(
                               color: pillFg,
                               fontWeight: FontWeight.w700,
@@ -495,6 +607,7 @@ class _HomeState extends State<Home> {
   }
 
   Widget _list(P p, double v) {
+    final arabic = isAr(context);
     final a = cat.units[fi];
     final rows = <Widget>[];
     for (var i = 0; i < cat.units.length; i++) {
@@ -509,7 +622,7 @@ class _HomeState extends State<Home> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(u.name,
+              Text(u.name(arabic),
                   style: TextStyle(
                       fontSize: 16,
                       color: current ? p.accent : p.ink,
